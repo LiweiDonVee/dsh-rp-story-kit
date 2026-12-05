@@ -61,27 +61,51 @@ export function StoryStart({library,client,visible=true,initialSelection=null,na
   useEffect(()=>{if(character.asset)setOpeningId(previous=>character.asset.openings.some(item=>item.id===previous)?previous:character.asset.openings[0]?.id??'')},[character.asset])
   const openings=character.asset?.openings??[],openingIndex=openings.findIndex(item=>item.id===openingId),opening=openings[openingIndex]
   return <section className="rpsk-content rpsk-start" hidden={!visible} aria-label="开始新故事">
-    <header><h2>开始新故事</h2><p className="rpsk-muted">确认角色、玩家身份和本次开场，点击后才会启动故事。</p></header>
-    {character.error&&<p role="alert">{character.error}</p>}{persona.error&&<p role="alert">{persona.error}</p>}
-    <div className="rpsk-start-body"><fieldset className="rpsk-start-assets" disabled={launching}>
-    <section aria-label="选择角色"><h3>角色与版本</h3>{library.characters.length?<>
-      <AssetChoice label="故事角色" records={library.characters} selection={characterRef} versions={character.versions} selectedName={character.asset?.name} onChange={setCharacterRef}/>
-      {characterRef&&!character.asset&&!character.error&&<p role="status">正在读取所选角色版本…</p>}
-      {character.asset&&<details className="rpsk-start-card"><summary>角色描述</summary><p>{character.asset.description||'此版本未填写描述。'}</p></details>}
-    </>:<div className="rpsk-empty"><p>资产库还没有角色。导入角色卡，或创建并保存一份角色资产后开始。</p><div className="rpsk-row"><button type="button" onClick={onImport}>导入角色卡</button><button type="button" onClick={onLibrary}>打开资产库</button></div></div>}</section>
-    <section aria-label="选择玩家身份"><h3>玩家身份与版本</h3>{library.personas.length?<>
-      <AssetChoice label="故事玩家身份" records={library.personas} selection={personaRef} versions={persona.versions} selectedName={persona.asset?.name} onChange={setPersonaRef}/>
-      {personaRef&&!persona.asset&&!persona.error&&<p role="status">正在读取所选玩家身份版本…</p>}
-      {persona.asset&&<details className="rpsk-start-card"><summary>身份描述</summary><p>{persona.asset.description||'此版本未填写描述。'}</p></details>}
-    </>:<div className="rpsk-empty"><p>先在资产库创建并保存一份玩家身份。</p><button type="button" onClick={onLibrary}>打开资产库</button></div>}</section>
-    {character.asset&&<StorySourceStatus character={character.asset} source={character.source} loading={character.sourceLoading} error={character.sourceError}/>}
-    </fieldset><section className="rpsk-start-opening" aria-label="预览并开始"><h3>本次开场</h3><fieldset disabled={launching}>{openings.length?<>
-      <label className="rpsk-field"><span>选择开场</span><select aria-label="选择开场" value={openingId} onChange={event=>setOpeningId(event.target.value)}>{openings.map((item,index)=><option value={item.id} key={item.id}>{index+1} · {item.name||`开场 ${index+1}`}</option>)}</select></label>
-      {opening&&<article className="rpsk-opening-preview" aria-label="当前开场预览"><header><strong>{opening.name||`开场 ${openingIndex+1}`}</strong><span>{openingIndex+1} / {openings.length}</span></header><p>{opening.text||'此开场文本为空。'}</p></article>}
-      {openings.length>1&&<div className="rpsk-row"><button type="button" disabled={openingIndex<=0} onClick={()=>setOpeningId(openings[openingIndex-1].id)}>上一个开场</button><button type="button" disabled={openingIndex<0||openingIndex>=openings.length-1} onClick={()=>setOpeningId(openings[openingIndex+1].id)}>下一个开场</button></div>}
-    </>:<p className="rpsk-muted">{character.asset?'此角色版本没有可用开场，请在资产库添加并保存开场。':'选择已保存的角色后，在这里预览开场。'}</p>}</fieldset>
-    {character.asset&&opening&&<StoryLaunch character={character.asset} personaRef={persona.asset?personaRef:''} openingId={openingId} client={client} capabilities={library.capabilities} visible={visible} navigate={navigate} onChanged={onChanged} onBusyChange={setLaunching} compact/>}
-    <button type="button" onClick={onLibrary}>取消</button>
-    </section></div>
+    <p className="rpsk-muted">确认角色、玩家身份和本次开场，再启动故事。</p>
+    <div className="rpsk-start-body">
+      <fieldset className="rpsk-start-assets" disabled={launching}>
+        <section className="rpsk-start-group" aria-label="选择角色">
+          {library.characters.length?<>
+            <AssetChoice label="故事角色" records={library.characters} selection={characterRef} versions={character.versions} selectedName={character.asset?.name} onChange={setCharacterRef}/>
+            {character.error&&<p role="alert" className="rpsk-alert">{character.error}</p>}
+            {characterRef&&!character.asset&&!character.error&&<p role="status">正在读取所选角色版本…</p>}
+            {character.asset&&<details className="rpsk-start-card"><summary>角色描述</summary><p>{character.asset.description||'此版本未填写描述。'}</p></details>}
+          </>:<div className="rpsk-empty">
+            <h3>故事角色</h3>
+            <p>导入角色卡，或在资产库创建并保存角色。</p>
+            <div className="rpsk-row"><button type="button" onClick={onImport}>导入角色卡</button><button type="button" onClick={onLibrary}>打开资产库</button></div>
+          </div>}
+        </section>
+        <section className="rpsk-start-group" aria-label="选择玩家身份">
+          {library.personas.length?<>
+            <AssetChoice label="故事玩家身份" records={library.personas} selection={personaRef} versions={persona.versions} selectedName={persona.asset?.name} onChange={setPersonaRef}/>
+            {persona.error&&<p role="alert" className="rpsk-alert">{persona.error}</p>}
+            {personaRef&&!persona.asset&&!persona.error&&<p role="status">正在读取所选玩家身份版本…</p>}
+            {persona.asset&&<details className="rpsk-start-card"><summary>身份描述</summary><p>{persona.asset.description||'此版本未填写描述。'}</p></details>}
+          </>:<div className="rpsk-empty">
+            <h3>故事玩家身份</h3>
+            <p>先在资产库创建并保存一份玩家身份。</p>
+            <button type="button" onClick={onLibrary}>打开资产库</button>
+          </div>}
+        </section>
+        {character.asset&&<StorySourceStatus character={character.asset} source={character.source} loading={character.sourceLoading} error={character.sourceError}/>}
+      </fieldset>
+      <section className="rpsk-start-opening" aria-label="预览并开始">
+        <h2>本次开场</h2>
+        <fieldset disabled={launching}>
+          {openings.length?<>
+            <div className="rpsk-opening-controls">
+              <label className="rpsk-field"><span>选择开场</span><select aria-label="选择开场" value={openingId} onChange={event=>setOpeningId(event.target.value)}>{openings.map((item,index)=><option value={item.id} key={item.id}>{index+1} · {item.name||`开场 ${index+1}`}</option>)}</select></label>
+              {openings.length>1&&<div className="rpsk-row"><button type="button" disabled={openingIndex<=0} onClick={()=>setOpeningId(openings[openingIndex-1].id)}>上一个开场</button><button type="button" disabled={openingIndex<0||openingIndex>=openings.length-1} onClick={()=>setOpeningId(openings[openingIndex+1].id)}>下一个开场</button></div>}
+            </div>
+            {opening&&<article className="rpsk-opening-preview" aria-label="当前开场预览">
+              <header><strong>{opening.name||`开场 ${openingIndex+1}`}</strong><span>{openingIndex+1} / {openings.length}</span></header>
+              <p>{opening.text||'此开场文本为空。'}</p>
+            </article>}
+          </>:<p className="rpsk-muted">{character.asset?'此角色版本没有可用开场，请在资产库添加并保存开场。':'选择已保存的角色后，在这里预览开场。'}</p>}
+        </fieldset>
+        {character.asset&&opening&&<StoryLaunch character={character.asset} personaRef={persona.asset?personaRef:''} openingId={openingId} client={client} capabilities={library.capabilities} visible={visible} navigate={navigate} onChanged={onChanged} onBusyChange={setLaunching} compact/>}
+      </section>
+    </div>
   </section>
 }
